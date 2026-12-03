@@ -2,7 +2,7 @@
 
 A full-stack app for managing a small library: books, readers and borrowings. Librarians can add books and readers, lend a book to a reader, take it back, and see who currently has a book. Borrowing history is preserved, even after a book or reader is removed.
 
-![Screenshot](docs/Screenshot 2026-12-03 at 15.27.27.png)
+[![Screenshot](docs/Screenshot)](https://github.com/martinlukacovic/library-management-system/blob/main/docs/Screenshot%202026-12-03%20at%2015.27.27.png)
 
 ## Tech stack
 - **Backend:** NestJS, Prisma, PostgreSQL
