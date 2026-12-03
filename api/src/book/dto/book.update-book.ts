@@ -1,10 +1,4 @@
-import { IsOptional, IsString } from 'class-validator';
+import { PartialType } from '@nestjs/swagger';
+import { CreateBookDTO } from './book.create-book';
 
-export class UpdateBookDTO {
-  @IsOptional()
-  @IsString()
-  title?: string;
-  @IsOptional()
-  @IsString()
-  author?: string;
-}
+export class UpdateBookDTO extends PartialType(CreateBookDTO) {}

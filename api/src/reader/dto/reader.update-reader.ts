@@ -1,18 +1,4 @@
-import { Type } from 'class-transformer';
-import { IsDate, IsOptional, IsString } from 'class-validator';
+import { PartialType } from '@nestjs/swagger';
+import { CreateReaderDTO } from './reader.create-reader';
 
-export class UpdateReaderDTO {
-  @IsOptional()
-  @IsString()
-  IDCardNumber?: string;
-  @IsOptional()
-  @IsString()
-  firstName?: string;
-  @IsOptional()
-  @IsString()
-  lastName?: string;
-  @Type(() => Date)
-  @IsDate()
-  @IsOptional()
-  dateOfBirth?: Date;
-}
+export class UpdateReaderDTO extends PartialType(CreateReaderDTO) {}
