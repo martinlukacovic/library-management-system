@@ -1,0 +1,242 @@
+@baseUrl = http://localhost:3000
+
+# Číslo OP čitateľa zo seedu – uprav podľa svojho seedu
+@readerId = 555555555
+
+
+# =========================================================
+# BOOKS
+# =========================================================
+
+### Zoznam kníh
+GET {{baseUrl}}/books
+
+### Detail knihy
+GET {{baseUrl}}/books/1
+
+### Neexistujúca kniha → 404
+GET {{baseUrl}}/books/99999
+
+### Neplatné ID → 400 (s ParseIntPipe)
+GET {{baseUrl}}/books/abc
+
+### Nová kniha → 201
+# @name createBook
+POST {{baseUrl}}/books
+Content-Type: application/json
+
+{
+  "title": "Hobit",
+  "author": "J. R. R. Tolkien"
+}
+
+### Neplatná kniha (prázdny title, chýba author) → 400
+POST {{baseUrl}}/books
+Content-Type: application/json
+
+{
+  "title": ""
+}
+
+### Pokus podstrčiť id a isBorrowed → 201, polia sa ignorujú (whitelist)
+POST {{baseUrl}}/books
+Content-Type: application/json
+
+{
+  "id": 1,
+  "title": "Pokus",
+  "author": "Test",
+  "isBorrowed": true
+}
+
+### Úprava knihy (PATCH) → 200
+PATCH {{baseUrl}}/books/{{createBook.response.body.id}}
+Content-Type: application/json
+
+{
+  "title": "Hobit alebo cesta tam a späť"
+}
+
+### Úprava neexistujúcej knihy → 404
+PATCH {{baseUrl}}/books/99999
+Content-Type: application/json
+
+{
+  "title": "Nič"
+}
+
+
+# =========================================================
+# READERS
+# =========================================================
+
+### Zoznam čitateľov
+GET {{baseUrl}}/readers
+
+### Detail čitateľa
+GET {{baseUrl}}/readers/{{readerId}}
+
+### Neexistujúci čitateľ → 404
+GET {{baseUrl}}/readers/XX000000
+
+### Nový čitateľ → 201
+POST {{baseUrl}}/readers
+Content-Type: application/json
+
+{
+  "IDCardNumber": "EB654321",
+  "firstName": "Eva",
+  "lastName": "Horváthová",
+  "dateOfBirth": "1995-03-12"
+}
+
+### Duplicitné číslo OP → 409
+POST {{baseUrl}}/readers
+Content-Type: application/json
+
+{
+  "IDCardNumber": "{{readerId}}",
+  "firstName": "Duplicitný",
+  "lastName": "Čitateľ",
+  "dateOfBirth": "1980-01-01"
+}
+
+### Neplatný čitateľ (chýba meno, zlý dátum) → 400
+POST {{baseUrl}}/readers
+Content-Type: application/json
+
+{
+  "IDCardNumber": "EC111111",
+  "lastName": "Bezmenný",
+  "dateOfBirth": "nie-je-datum"
+}
+
+### Úprava čitateľa → 200
+PATCH {{baseUrl}}/readers/555555555
+Content-Type: application/json
+
+{
+  "lastName": "Kováčová"
+}
+
+### Zmazanie čitateľa bez výpožičiek → 200
+DELETE {{baseUrl}}/readers/EB654321
+
+
+# =========================================================
+# FLOW VÝPOŽIČKY
+# Spúšťaj postupne zhora nadol. Vždy si vytvorí novú knihu,
+# takže sa dá púšťať opakovane.
+# =========================================================
+
+### 0. Vytvor knihu na test
+# @name flowBook
+POST {{baseUrl}}/books
+Content-Type: application/json
+
+{
+  "title": "Flow test kniha",
+  "author": "Test"
+}
+
+### 1. Požičaj voľnú knihu → 201
+POST {{baseUrl}}/borrows
+Content-Type: application/json
+
+{
+  "bookId": {{flowBook.response.body.id}},
+  "readerId": "{{readerId}}"
+}
+
+### 2. Kniha je požičaná → isBorrowed: true
+GET {{baseUrl}}/books/{{flowBook.response.body.id}}
+
+### 3. Požičaj ju znova → 409
+POST {{baseUrl}}/borrows
+Content-Type: application/json
+
+{
+  "bookId": {{flowBook.response.body.id}},
+  "readerId": "{{readerId}}"
+}
+
+### 4. Kto má knihu → vráti čitateľa
+GET {{baseUrl}}/books/{{flowBook.response.body.id}}/borrower
+
+### 5. Vráť knihu → 200
+PATCH {{baseUrl}}/borrows
+Content-Type: application/json
+
+{
+  "bookId": {{flowBook.response.body.id}}
+}
+
+### 6. Kniha je voľná → isBorrowed: false
+GET {{baseUrl}}/books/{{flowBook.response.body.id}}
+
+### 7. Kto má knihu (voľnú) → 404 alebo null, podľa tvojej implementácie
+GET {{baseUrl}}/books/{{flowBook.response.body.id}}/borrower
+
+### 8. Vráť ju znova → 409
+PATCH {{baseUrl}}/borrows
+Content-Type: application/json
+
+{
+  "bookId": {{flowBook.response.body.id}}
+}
+
+### 9. Požičaj neexistujúcu knihu → 404
+POST {{baseUrl}}/borrows
+Content-Type: application/json
+
+{
+  "bookId": 99999,
+  "readerId": "{{readerId}}"
+}
+
+### 10. Požičaj neexistujúcemu čitateľovi → 404
+POST {{baseUrl}}/borrows
+Content-Type: application/json
+
+{
+  "bookId": {{flowBook.response.body.id}},
+  "readerId": "XX000000"
+}
+
+### 11. Neplatné telo výpožičky → 400
+POST {{baseUrl}}/borrows
+Content-Type: application/json
+
+{
+  "bookId": "jedna"
+}
+
+### 12. Detail čitateľa s históriou výpožičiek
+GET {{baseUrl}}/readers/{{readerId}}
+
+
+# =========================================================
+# MAZANIE
+# =========================================================
+
+### Zmazanie knihy s históriou výpožičiek → 409
+DELETE {{baseUrl}}/books/{{flowBook.response.body.id}}
+
+### Zmazanie čitateľa s výpožičkami → 409
+DELETE {{baseUrl}}/readers/{{readerId}}
+
+### Vytvor dočasnú knihu
+# @name tempBook
+POST {{baseUrl}}/books
+Content-Type: application/json
+
+{
+  "title": "Na zmazanie",
+  "author": "Test"
+}
+
+### Zmazanie knihy bez výpožičiek → 200
+DELETE {{baseUrl}}/books/{{tempBook.response.body.id}}
+
+### Zmazanie neexistujúcej knihy → 404
+DELETE {{baseUrl}}/books/99999
