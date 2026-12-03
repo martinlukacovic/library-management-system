@@ -24,7 +24,7 @@ cd library-management-system
 cp .env.example .env
 docker compose up --build
 ```
-- Frontend: http://localhost:<port>
+- Frontend: http://localhost:8080
 - API: http://localhost:3000
 
 ## API
