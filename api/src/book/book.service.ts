@@ -3,10 +3,9 @@ import {
   Injectable,
   NotFoundException,
 } from '@nestjs/common';
-import { PrismaService } from 'src/prisma/prisma.service';
+import { PrismaService } from '../prisma/prisma.service';
 import { CreateBookDTO } from './dto/book.create-book';
 import { UpdateBookDTO } from './dto/book.update-book';
-import { Prisma } from '@prisma/client';
 
 @Injectable()
 export class BookService {
@@ -35,14 +34,8 @@ export class BookService {
   async updateBook(id: number, data: UpdateBookDTO) {
     try {
       return await this.prisma.book.update({ where: { id }, data: data });
-    } catch (e) {
-      if (
-        e instanceof Prisma.PrismaClientKnownRequestError &&
-        e.code === 'P2025'
-      ) {
-        throw new NotFoundException(`Book with id ${id} not found`);
-      }
-      throw e;
+    } catch (error) {
+      throw new NotFoundException(error, `Book with id ${id} not found`);
     }
   }
   async deleteBook(id: number) {
@@ -63,9 +56,7 @@ export class BookService {
   }
   async getBorrower(bookId: number) {
     const book = await this.getBook(bookId);
-    if (!book) {
-      throw new NotFoundException('Book not found!');
-    }
+
     if (!book.isBorrowed) {
       throw new NotFoundException('Book is not borrowed!');
     }
